@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 背景色 -->
+    <color name="bg_dark">#F2F2F7</color>
+
+    <!-- 按钮背景色 -->
+    <color name="btn_gray">#D1D1D6</color>
+    <color name="btn_gray_pressed">#AEAEB2</color>
+    <color name="btn_dark">#FFFFFF</color>
+    <color name="btn_dark_pressed">#E5E5EA</color>
+    <color name="btn_orange">#FF9F0A</color>
+    <color name="btn_orange_pressed">#FFB340</color>
+
+    <!-- 文字颜色 -->
+    <color name="text_primary">#1C1C1E</color>
+    <color name="text_secondary">#8E8E93</color>
+    <color name="text_dark_btn">#1C1C1E</color>
+    <color name="text_gray_btn">#1C1C1E</color>
+
+    <!-- 通用 -->
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+</resources>
