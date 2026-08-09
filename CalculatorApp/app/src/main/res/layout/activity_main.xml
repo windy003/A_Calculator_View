@@ -51,7 +51,8 @@
         android:padding="8dp">
 
         <!-- Row 1 -->
-        <Button android:id="@+id/btn_clear"  style="@style/CalcButton.Gray"   android:text="AC" android:layout_columnWeight="3" android:layout_columnSpan="3"/>
+        <Button android:id="@+id/btn_clear"  style="@style/CalcButton.Gray"   android:text="AC" android:layout_columnWeight="2" android:layout_columnSpan="2"/>
+        <Button android:id="@+id/btn_power"  style="@style/CalcButton.Gray"   android:text="xʸ" android:layout_columnWeight="1"/>
         <Button android:id="@+id/btn_divide" style="@style/CalcButton.Orange" android:text="÷"  android:layout_columnWeight="1"/>
 
         <!-- Row 2 -->

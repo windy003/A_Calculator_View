@@ -6,6 +6,7 @@ import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import java.math.BigDecimal
+import java.math.BigInteger
 import java.math.MathContext
 import java.math.RoundingMode
 
@@ -43,7 +44,8 @@ class MainActivity : AppCompatActivity() {
         // 运算符按钮
         val operatorIds = mapOf(
             R.id.btn_plus to "+", R.id.btn_minus to "-",
-            R.id.btn_multiply to "×", R.id.btn_divide to "÷"
+            R.id.btn_multiply to "×", R.id.btn_divide to "÷",
+            R.id.btn_power to "^"
         )
         operatorIds.forEach { (id, value) ->
             findViewById<Button>(id).setOnClickListener { onOperatorClick(value) }
@@ -81,7 +83,7 @@ class MainActivity : AppCompatActivity() {
         }
         // 替换末尾的运算符
         val lastChar = expression.last()
-        if (lastChar in listOf('+', '-', '×', '÷')) {
+        if (lastChar in listOf('+', '-', '×', '÷', '^')) {
             expression.deleteCharAt(expression.length - 1)
         }
         expression.append(operator)
@@ -109,7 +111,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun getCurrentNumber(): String {
         val str = expression.toString()
-        val operators = listOf('+', '-', '×', '÷')
+        val operators = listOf('+', '-', '×', '÷', '^')
         var start = str.length - 1
         while (start > 0 && str[start - 1] !in operators) {
             start--
@@ -189,7 +191,7 @@ class MainActivity : AppCompatActivity() {
                     while (i < expr.length && (expr[i].isDigit() || expr[i] == '.')) i++
                     tokens.add(expr.substring(start, i))
                 }
-                c == '-' && (tokens.isEmpty() || tokens.last() in listOf("+", "-", "×", "÷")) -> {
+                c == '-' && (tokens.isEmpty() || tokens.last() in listOf("+", "-", "×", "÷", "^")) -> {
                     // 负号
                     val start = i
                     i++
@@ -197,7 +199,7 @@ class MainActivity : AppCompatActivity() {
                     if (i == start + 1) return null
                     tokens.add(expr.substring(start, i))
                 }
-                c in listOf('+', '-', '×', '÷') -> {
+                c in listOf('+', '-', '×', '÷', '^') -> {
                     tokens.add(c.toString())
                     i++
                 }
@@ -211,14 +213,31 @@ class MainActivity : AppCompatActivity() {
     private fun calculate(tokens: List<String>): BigDecimal? {
         if (tokens.isEmpty()) return null
 
-        // 第一步：处理乘除
+        // 第一步：处理乘方（优先级最高，右结合）
+        val step0Tokens = mutableListOf<String>()
+        var pIdx = tokens.size - 1
+        while (pIdx >= 0) {
+            val token = tokens[pIdx]
+            if (token == "^" && step0Tokens.isNotEmpty() && pIdx - 1 >= 0) {
+                val base = tokens[pIdx - 1].toBigDecimalOrNull() ?: return null
+                val exponent = step0Tokens.removeAt(0).toBigDecimalOrNull() ?: return null
+                val result = power(base, exponent) ?: return null
+                step0Tokens.add(0, result.toPlainString())
+                pIdx -= 2
+            } else {
+                step0Tokens.add(0, token)
+                pIdx--
+            }
+        }
+
+        // 第二步：处理乘除
         val step1Tokens = mutableListOf<String>()
         var idx = 0
-        while (idx < tokens.size) {
-            val token = tokens[idx]
-            if ((token == "×" || token == "÷") && step1Tokens.isNotEmpty() && idx + 1 < tokens.size) {
+        while (idx < step0Tokens.size) {
+            val token = step0Tokens[idx]
+            if ((token == "×" || token == "÷") && step1Tokens.isNotEmpty() && idx + 1 < step0Tokens.size) {
                 val left = step1Tokens.removeLast().toBigDecimalOrNull() ?: return null
-                val right = tokens[idx + 1].toBigDecimalOrNull() ?: return null
+                val right = step0Tokens[idx + 1].toBigDecimalOrNull() ?: return null
                 val result = if (token == "×") {
                     left.multiply(right, MathContext(15))
                 } else {
@@ -247,6 +266,31 @@ class MainActivity : AppCompatActivity() {
             i += 2
         }
         return result
+    }
+
+    // 计算 base 的 exponent 次方，支持负数和小数指数
+    private fun power(base: BigDecimal, exponent: BigDecimal): BigDecimal? {
+        return try {
+            if (exponent.stripTrailingZeros().scale() <= 0) {
+                // 整数指数：使用 BigDecimal 精确计算
+                val expInt = exponent.toBigIntegerExact()
+                if (expInt.abs() > BigInteger.valueOf(1_000)) return null
+                val n = expInt.toInt()
+                if (n >= 0) {
+                    base.pow(n, MathContext(15))
+                } else {
+                    if (base.compareTo(BigDecimal.ZERO) == 0) return null
+                    BigDecimal.ONE.divide(base.pow(-n, MathContext(15)), 15, RoundingMode.HALF_UP)
+                }
+            } else {
+                // 小数指数：退化为 double 计算
+                val d = Math.pow(base.toDouble(), exponent.toDouble())
+                if (d.isNaN() || d.isInfinite()) return null
+                BigDecimal(d, MathContext(15))
+            }
+        } catch (e: Exception) {
+            null
+        }
     }
 
     private fun formatResult(value: BigDecimal): String {
